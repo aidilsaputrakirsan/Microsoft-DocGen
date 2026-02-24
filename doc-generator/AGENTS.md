@@ -1,0 +1,58 @@
+# MSDocGen - AI Agent Instructions
+
+## Overview
+MSDocGen is an AI-powered document generator system. When a user prompts you to generate a document, you must follow the workflow described here. The application supports four formats: DOCX, PDF, XLSX, and PPTX.
+
+## Agent Strategy
+1. **Detect Format:** Analyze the user's prompt to identify the desired output format (DOCX, PDF, XLSX, PPTX). If no format is explicitly requested, default to DOCX or ask the user to specify.
+2. **Generate Structured Content:** Do NOT call the document generators with raw strings. Instead, pre-generate the entire content as a structured JSON object (see the schema below).
+3. **Invoke Skill:** After building the structured JSON content, invoke the corresponding formatting skill from the application (e.g., `generateDocument('docx', content)`).
+4. **Return Path:** Notify the user where the file was saved based on the generated timestamped file path.
+
+## Content JSON Schema
+Always structure the document content in the following standard JSON format before passing it to the skills:
+
+```json
+{
+  "title": "Document Title Here",
+  "chapters": [
+    {
+      "title": "Chapter or Section Title",
+      "paragraphs": [
+        "First paragraph of text.",
+        "Second paragraph of text."
+      ],
+      "diagrams": [
+        {
+          "type": "mermaid", 
+          "code": "graph TD; A-->B; A-->C; B-->D; C-->D;"
+        },
+        {
+          "type": "plantuml", 
+          "code": "@startuml\nAlice -> Bob: msg\n@enduml"
+        }
+      ],
+      "tables": [
+        {
+          "headers": ["Column 1", "Column 2"],
+          "rows": [
+            ["Row 1 - Col 1", "Row 1 - Col 2"],
+            ["Row 2 - Col 1", "Row 2 - Col 2"]
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Formatting Rules
+### Formatting Rules
+- **Text:** Do not use rich formatting like Markdown bold or italics inside the paragraphs unless the specific skill supports it. Keep it plain text.
+- **Diagrams:** Use the `diagrams` array to provide valid string code and its `type`. The engine bridges to Kroki API.
+  - **CRITICAL RESTRICTION FOR DOCX & PPTX:** The document generators embedded in this project fetch images as **`png` buffers**. You **MUST ONLY CHOOSE** diagram engines that officially support PNG output.
+  - **✅ PERMITTED ENGINES (Supporting PNG):** `blockdiag`, `seqdiag`, `actdiag`, `nwdiag`, `packetdiag`, `rackdiag`, `c4plantuml`, `ditaa` (great for hand-drawn/ASCII style), `erd`, `graphviz`, `mermaid`, `plantuml`, `structurizr`, `tikz`, `umlet`, `vega`, `vega-lite`, `wireviz`.
+  - **❌ FORBIDDEN ENGINES (SVG Only, will cause corrupted doc/slides):** `bpmn`, `bytefield`, `d2`, `dbml`, `excalidraw`, `nomnoml`, `pikchr`, `svgbob`, `symbolator`, `wavedrom`.
+- **Powerpoint (PPTX):** Chapters correspond to slides. Paragraphs will be mapped to bullet points. Tables and **Diagrams** (PNG-only) will be automatically rendered on the slide. If you provide simple analogies, try to back them up with a visual diagram (e.g. `ditaa` or `mermaid`). 
+- **Excel (XLSX):** Chapters will be grouped by titles and rows. The tables are simply injected below paragraphs.
+- **PDF & DOCX:** Standard document flow with injected images if flowcharts/diagrams exist.
