@@ -17,9 +17,10 @@ Topik/Materi yang ingin dibahas: [MASUKKAN TOPIK ATAU RUJUK KE FILE LAMPIRAN AND
 
 Instruksi Pembuatan Konten:
 1. Kurangi teks dan paragraf yang panjang/bertele-tele. Fokus pada poin-poin inti.
-2. Perbanyak visualisasi! Gunakan array `diagrams` secara maksimal pada JSON Anda untuk menyisipkan Flowchart, Sequence, Usecase, atau arsitektur sistem (gunakan engine Kroki API yang relevan seperti `mermaid`, `plantuml`, `graphviz`, dll).
-3. Buatkan minimal 3 bab terstruktur yang logis. Setiap bab minimal harus memiliki 1 tabel perbandingan atau 1 diagram Kroki.
-4. Pastikan `title` dokumen mencerminkan kesan profesional dan akademis.
+2. Gunakan list dengan awalan `- ` atau `1. ` di dalam teks array `paragraphs` Anda. Sistem DOCX kita akan otomatis mem-parsingnya menjadi Native Word Bullet/Numbering yang rapi.
+3. Perbanyak visualisasi! Gunakan array `diagrams` secara maksimal pada JSON Anda untuk menyisipkan Flowchart, Sequence, Usecase, atau arsitektur sistem (gunakan engine Kroki API yang relevan seperti `mermaid`, `plantuml`, `graphviz`, dll).
+4. Buatkan minimal 3 bab terstruktur yang logis. Setiap bab dianjurkan memiliki matriks perbandingan/kesimpulan dalam array `tables` JSON Anda agar DOCX memformatnya menjadi tabel resmi yang anti-pecah (menggunakan standard DXA doc-generator).
+5. Pastikan `title` dokumen mencerminkan kesan profesional dan akademis.
 
 Eksekusi kodenya secara otomatis dan beritahu saya jika file DOCX sudah tersedia di folder `output/`.
 ```

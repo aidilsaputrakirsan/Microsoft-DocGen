@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const sizeOf = require('image-size').imageSize;
-const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, ImageRun, BorderStyle } = require('docx');
+const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, ImageRun, BorderStyle, WidthType, ShadingType, LevelFormat } = require('docx');
 
 /**
  * Helper untuk merender diagram (Mermaid, PlantUML, dll) menjadi gambar PNG melalui Kroki API.
@@ -64,9 +64,34 @@ async function generateDocx(content) {
     processedChapters.push({ ...chapter, diagramBuffers });
   }
 
+  // A4 Page Size configuration (DXA units)
+  const pageWidth = 11906; // A4 width
+  const pageHeight = 16838; // A4 height
+  const margins = { top: 1440, right: 1440, bottom: 1440, left: 1440 }; // 1 inch
+  const contentWidth = pageWidth - margins.left - margins.right; // 9026 DXA
+
   // Buat style default profesional yang elegan
   const doc = new Document({
+    numbering: {
+      config: [
+        {
+          reference: "bullets",
+          levels: [{
+            level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT,
+            style: { paragraph: { indent: { left: 720, hanging: 360 } } }
+          }]
+        },
+        {
+          reference: "numbers",
+          levels: [{
+            level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT,
+            style: { paragraph: { indent: { left: 720, hanging: 360 } } }
+          }]
+        },
+      ]
+    },
     styles: {
+      default: { document: { run: { font: "Arial", size: 24 } } }, // 12pt default
       paragraphStyles: [
         {
           id: "Normal",
@@ -74,7 +99,7 @@ async function generateDocx(content) {
           basedOn: "Normal",
           next: "Normal",
           run: {
-            font: "Calibri",
+            font: "Arial",
             size: 24, // 12pt (diukur dalam half-points)
             color: "000000",
           },
@@ -84,10 +109,11 @@ async function generateDocx(content) {
           },
         },
         {
-          id: "Heading1",
+          id: "Heading1", // IMPORTANT: Exact ID required for overriding built-in
           name: "Heading 1",
           basedOn: "Normal",
           next: "Normal",
+          quickFormat: true,
           run: {
             font: "Arial",
             size: 32, // 16pt
@@ -96,6 +122,24 @@ async function generateDocx(content) {
           },
           paragraph: {
             spacing: { before: 240, after: 120 },
+            outlineLevel: 0 // Required for TOC
+          },
+        },
+        {
+          id: "Heading2",
+          name: "Heading 2",
+          basedOn: "Normal",
+          next: "Normal",
+          quickFormat: true,
+          run: {
+            font: "Arial",
+            size: 28, // 14pt
+            bold: true,
+            color: "2F5496",
+          },
+          paragraph: {
+            spacing: { before: 240, after: 120 },
+            outlineLevel: 1 // Required for TOC
           },
         },
         {
@@ -117,7 +161,12 @@ async function generateDocx(content) {
       ]
     },
     sections: [{
-      properties: {},
+      properties: {
+        page: {
+          size: { width: pageWidth, height: pageHeight },
+          margin: margins
+        }
+      },
       children: [
         new Paragraph({
           text: title || "Untitled Document",
@@ -134,9 +183,22 @@ async function generateDocx(content) {
 
           if (chapter.paragraphs) {
             chapter.paragraphs.forEach(p => {
-              elements.push(new Paragraph({
-                text: p,
-              }));
+              // Deteksi manual lists dari teks menggunakan numbering config
+              if (p.startsWith('- ') || p.startsWith('• ') || p.startsWith('* ')) {
+                elements.push(new Paragraph({
+                  numbering: { reference: "bullets", level: 0 },
+                  children: [new TextRun(p.substring(2))]
+                }));
+              } else if (/^\d+\.\s/.test(p)) {
+                elements.push(new Paragraph({
+                  numbering: { reference: "numbers", level: 0 },
+                  children: [new TextRun(p.replace(/^\d+\.\s/, ''))]
+                }));
+              } else {
+                elements.push(new Paragraph({
+                  text: p,
+                }));
+              }
             });
           }
 
@@ -158,11 +220,13 @@ async function generateDocx(content) {
                   alignment: AlignmentType.CENTER,
                   children: [
                     new ImageRun({
+                      type: "png", // CRITICAL: type parameter is REQUIRED
                       data: diag.buffer,
                       transformation: {
                         width: w,
                         height: h,
                       },
+                      altText: { title: "Diagram", description: "Diagram from Kroki", name: "Diagram" } // Required for ImageRun in some versions
                     }),
                   ],
                 })
@@ -174,35 +238,56 @@ async function generateDocx(content) {
           if (chapter.tables) {
             chapter.tables.forEach(table => {
               const rows = [];
+
+              // Hitung jumlah kolom maksimal
+              let numCols = 0;
+              if (table.headers) numCols = table.headers.length;
+              if (table.rows && table.rows.length > 0) {
+                numCols = Math.max(numCols, ...table.rows.map(r => r.length));
+              }
+
+              if (numCols === 0) return; // Tabel kosong
+
+              // CRITICAL: Tables need dual widths (columnWidths + cell width)
+              const colWidth = Math.floor(contentWidth / numCols);
+              const columnWidths = Array(numCols).fill(colWidth);
+
               if (table.headers) {
                 rows.push(new TableRow({
                   children: table.headers.map(h => new TableCell({
-                    children: [new Paragraph({ text: h, alignment: AlignmentType.CENTER })],
-                    shading: { fill: "D9E1F2" } // Light blue header
+                    children: [new Paragraph({ text: String(h), alignment: AlignmentType.CENTER })],
+                    width: { size: colWidth, type: WidthType.DXA },
+                    shading: { fill: "D9E1F2", type: ShadingType.CLEAR }, // CLEAR not SOLID
+                    margins: { top: 80, bottom: 80, left: 120, right: 120 } // Cell padding
                   })),
                   tableHeader: true, // Word akan set ini sebagai header berulang di halaman berikut
                 }));
               }
               if (table.rows) {
                 table.rows.forEach(r => {
+                  // Jika baris kurang kolomnya, pad dengan string kosong
+                  const paddedRow = [...r];
+                  while (paddedRow.length < numCols) paddedRow.push("");
+
                   rows.push(new TableRow({
-                    children: r.map(c => new TableCell({
+                    children: paddedRow.map(c => new TableCell({
                       children: [new Paragraph({ text: String(c) })],
-                      margins: { top: 100, bottom: 100, left: 100, right: 100 }
+                      width: { size: colWidth, type: WidthType.DXA },
+                      shading: { type: ShadingType.CLEAR }, // Penting untuk konsistensi
+                      margins: { top: 80, bottom: 80, left: 120, right: 120 } // Cell padding
                     })),
                   }));
                 });
               }
+
+              const border = { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" };
               elements.push(new Table({
                 rows,
-                width: { size: 100, type: "pct" },
+                width: { size: contentWidth, type: WidthType.DXA }, // Always use DXA
+                columnWidths: columnWidths, // Must sum to table width
                 borders: {
-                  top: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
-                  bottom: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
-                  left: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
-                  right: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
-                  insideHorizontal: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
-                  insideVertical: { style: BorderStyle.SINGLE, size: 1, color: "8EA9DB" },
+                  top: border, bottom: border, left: border, right: border,
+                  insideHorizontal: border, insideVertical: border,
                 }
               }));
               elements.push(new Paragraph({ text: "" })); // Spasi sesudah tabel

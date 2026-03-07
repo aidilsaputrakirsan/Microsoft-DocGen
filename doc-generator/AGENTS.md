@@ -49,10 +49,12 @@ Always structure the document content in the following standard JSON format befo
 ### Formatting Rules
 ### Formatting Rules
 - **Text:** Do not use rich formatting like Markdown bold or italics inside the paragraphs unless the specific skill supports it. Keep it plain text.
+- **Lists (DOCX & PDF):** Always use plain strings starting with `- ` or `* ` for bullets, and `1. ` for numbers. Ensure they are placed inside the `paragraphs` array. The generator will automatically parse them into native Word/PDF lists with proper hanging indents. Never use raw unicode bullet characters (`•`).
 - **Diagrams:** Use the `diagrams` array to provide valid string code and its `type`. The engine bridges to Kroki API.
   - **CRITICAL RESTRICTION FOR DOCX & PPTX:** The document generators embedded in this project fetch images as **`png` buffers**. You **MUST ONLY CHOOSE** diagram engines that officially support PNG output.
   - **✅ PERMITTED ENGINES (Supporting PNG):** `blockdiag`, `seqdiag`, `actdiag`, `nwdiag`, `packetdiag`, `rackdiag`, `c4plantuml`, `ditaa` (great for hand-drawn/ASCII style), `erd`, `graphviz`, `mermaid`, `plantuml`, `structurizr`, `tikz`, `umlet`, `vega`, `vega-lite`, `wireviz`.
   - **❌ FORBIDDEN ENGINES (SVG Only, will cause corrupted doc/slides):** `bpmn`, `bytefield`, `d2`, `dbml`, `excalidraw`, `nomnoml`, `pikchr`, `svgbob`, `symbolator`, `wavedrom`.
+- **Word (DOCX):** Documents are automatically generated in **A4 Size** with 1-inch margins. Tables are explicitly built dynamically using `DXA` widths to guarantee compatibility across Microsoft Word and Google Docs. The font is standardized to Arial/Calibri.
 - **Powerpoint (PPTX):** Chapters correspond to slides. Paragraphs will be mapped to bullet points. Tables and **Diagrams** (PNG-only) will be automatically rendered on the slide. If you provide simple analogies, try to back them up with a visual diagram (e.g. `ditaa` or `mermaid`). 
 - **Excel (XLSX):** Chapters will be grouped by titles and rows. The tables are simply injected below paragraphs.
-- **PDF & DOCX:** Standard document flow with injected images if flowcharts/diagrams exist.
+- **PDF:** Standard document flow with injected images if flowcharts/diagrams exist.
