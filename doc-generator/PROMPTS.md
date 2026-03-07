@@ -38,11 +38,14 @@ Topik/Materi presentasi: [MASUKKAN TOPIK ATAU RUJUK KE FILE LAMPIRAN ANDA]
 
 Instruksi Pembuatan Konten:
 1. Sesuaikan jumlah *slide* (object `chapters` pada JSON) dengan panjang materi yang saya minta. Tidak ada batasan baku, asalkan topik tertuang utuh.
-2. Jangan gunakan paragraf panjang. Ubah semua teks poin-poin menjadi kalimat singkat dan merangkum inti materi agar audiens tidak bosan.
-3. Strukturkan data ke dalam tabel jika ada perbandingan (gunakan array `tables` pada JSON).
-4. WAJIB: Sertakan [Analogi Sederhana] pada materi teknis/sulit agar mudah dimengerti. Selain teks "Analogi: ...", Anda **WAJIB menunjang analogi tersebut dengan visualisasi diagram** (gunakan engine Kroki di bawah array `diagrams`).
-5. PENTING: Untuk PPTX, Anda WAJIB menggunakan diagram Kroki yang didukung format PNG (`mermaid`, `ditaa`, `plantuml`, dll) sebagaimana tertulis di referensi `AGENTS.md`. Jangan gunakan format SVG-only seperti `excalidraw` karena dapat merusak file.
-6. Pastikan memanggil `generateDocument('pptx', ...)` kita agar master template modern yang sudah dikonfigurasi otomatis terpakai.
+2. Tambahkan properti `"theme"` di root JSON Anda dengan nilai `"professional"`, `"creative"`, `"elegant"`, atau `"network"` (abstrak titik-garis ala teknologi) agar PPTX di-render dengan latar belakang berkelas (bukan sekadar polos!).
+3. Jangan gunakan slide peluru rata kiri semua—itu membosankan! Gunakan properti `"layout": "grid"` pada chapter JSON Anda untuk memecah daftar fitur/nilai menjadi kartu-kartu cantik berbayangan.
+4. Gunakan `"layout": "two-column"` jika ingin menjelaskan proses, di mana teks berada di kiri dan diagram/grafik di kanan.
+5. Strukturkan data ke dalam `tables` jika ada perbandingan teks/angka.
+6. Tampilkan data statistik menggunakan Native PPTX Charts! Masukkan data ke dalam array `charts` (mendukung `bar`, `pie`, `line`) pada JSON.
+7. WAJIB: Sertakan [Analogi Sederhana] pada materi teknis/sulit agar mudah dimengerti. Selain teks "Analogi: ...", Anda **WAJIB menunjang analogi tersebut dengan visualisasi diagram** (gunakan engine Kroki di bawah array `diagrams`).
+8. PENTING: Untuk PPTX, Anda WAJIB menggunakan diagram Kroki yang didukung format PNG (`mermaid`, `ditaa`, `plantuml`, dll) sebagaimana tertulis di referensi `AGENTS.md`. Jangan gunakan format SVG-only seperti `excalidraw` karena dapat merusak file.
+9. Pastikan memanggil `generateDocument('pptx', ...)` kita agar master template modern yang sudah dikonfigurasi otomatis terpakai.
 
 Eksekusi langsung scriptnya dan kabari saya lokasi file presentasi PPTX tersebut.
 ```
@@ -61,8 +64,9 @@ Topik/Materi laporan: [MASUKKAN TOPIK ATAU DATA LAMPIRAN]
 Instruksi Pembuatan Konten:
 1. Ekstrak data dari materi saya dan susun sepenuhnya ke dalam array `tables` pada struktur JSON Anda. 
 2. Hindari penggunaan paragraf panjang, fokuslah pada baris dan kolom. 
-3. Berikan judul tabel (`headers`) yang sangat jelas (misal: "Bulan", "Kategori", "Status", "Metrik").
-4. Pisahkan set data yang berbeda menjadi *chapter* yang berbeda agar terbentuk jarak antar-tabel di Excel.
+3. Berikan judul tabel (`headers`) yang sangat jelas dan mengandung simbol tipe data (misal: "Revenue (Rp)" atau "Growth (%)" atau "Multiple (x)").
+4. PENTING: Untuk angka, masukkan nilai *raw number* (contoh: `15000000` atau `0.55`) BUKAN teks/string (`"15.000.000"`). Sistem cerdas kita akan mem-formatnya otomatis dengan lambang Rupiah/Dolar/Persen sesuai bunyi judul kolomnya!
+5. Pisahkan set data yang berbeda menjadi *chapter* yang berbeda agar terbentuk jarak antar-tabel di Excel.
 
 Eksekusi fungsi pembuat XLSX tersebut dan berikan saya path file hasilnya.
 ```

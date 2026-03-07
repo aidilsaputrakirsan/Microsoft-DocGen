@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const sizeOf = require('image-size').imageSize;
-const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, ImageRun, BorderStyle, WidthType, ShadingType, LevelFormat } = require('docx');
+const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, ImageRun, BorderStyle, WidthType, ShadingType, LevelFormat, TableOfContents } = require('docx');
 
 /**
  * Helper untuk merender diagram (Mermaid, PlantUML, dll) menjadi gambar PNG melalui Kroki API.
@@ -172,6 +172,16 @@ async function generateDocx(content) {
           text: title || "Untitled Document",
           heading: HeadingLevel.TITLE,
         }),
+        ...(content.includeToc ? [
+          new TableOfContents("Daftar Isi", {
+            hyperlink: true,
+            headingStyleRange: "1-3",
+          }),
+          new Paragraph({
+            text: "",
+            pageBreakBefore: true,
+          })
+        ] : []),
         ...processedChapters.flatMap(chapter => {
           const elements = [];
           if (chapter.title) {
